@@ -83,7 +83,7 @@ function graphiteBackground(w,h){
   const v=y/Math.max(1,h-1);
   for(let x=0;x<w;x++){
    const u=x/Math.max(1,w-1)-.5;
-   const wall=34+19*Math.sin(Math.PI*v);
+   const wall=34+19*Math.sin(Math.PI*v)+9*Math.exp(-Math.pow(u/.38,2)-Math.pow((v-.48)/.39,2));
    const floor=13*Math.exp(-Math.pow((v-.78)/.19,2))*Math.exp(-Math.pow(u/.64,2));
    const edge=7*Math.pow(Math.abs(u)*2,2);
    const texture=1.5*noise()+.55*Math.sin(x*.071+y*.033)*Math.sin(y*.049-x*.018);
@@ -225,8 +225,8 @@ function studioEnhance(src){
    const arr=r===1?near:far;for(let ch=0;ch<3;ch++)arr[ch]+=o[j+ch];if(r===1)n++;else m++;
   }}
   const lum=.2126*o[i]+.7152*o[i+1]+.0722*o[i+2];
-  const protection=1-.7*Math.max(0,Math.min(1,(lum-145)/90));
-  const tone=light*(.075*(1-y/h)+.02)*(255-lum)*lum/255;
+  const protection=1-.48*Math.max(0,Math.min(1,(lum-170)/75));
+  const tone=light*(.075*(1-y/h)+.02)*(255-lum)*lum/255 + 5*Math.exp(-Math.pow((lum-195)/48,2))*Math.min(1,(255-lum)/35);
   for(let ch=0;ch<3;ch++){const v=o[i+ch];const fine=n?Math.max(-18,Math.min(18,(v-near[ch]/n)*detail*.85*protection)):0;const local=m?Math.max(-14,Math.min(14,(v-far[ch]/m)*detail*.42*protection)):0;const delta=tone+fine+local;d[i+ch]=v+(delta>0?delta*Math.min(1,(255-v)/30):delta);}
  }
  cx.putImageData(im,0,0);return c;
@@ -237,7 +237,7 @@ $('auto').onclick=()=>{
  let n=0,sum=0,bright=0;for(let i=0;i<pixels.length;i+=16){if(pixels[i+3]<230)continue;const l=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];n++;sum+=l;if(l>200)bright++;}
  const mean=sum/Math.max(1,n),white=bright/Math.max(1,n)>.25||mean>175,dark=mean<95;
  const overhead=product.height/product.width>1.15;
- for(const [id,value] of Object.entries({brightness:white?98:dark?104:101,contrast:white?100:104,saturation:white?100:103,detail:white?38:dark?60:50,light:white?25:45,scale:overhead?92:95,shadow:75,position:overhead?0:2}))$(id).value=value;
+ for(const [id,value] of Object.entries({brightness:white?102:dark?104:101,contrast:white?101:104,saturation:white?106:103,detail:white?46:dark?60:50,light:white?30:45,scale:overhead?92:95,shadow:75,position:overhead?0:2}))$(id).value=value;
  enhanced=studioEnhance(product);autoMode=true;
  render();
  $('status').textContent="\u0410\u0432\u0442\u043e\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430 BLOCK \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u0430. \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0436\u043d\u043e \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0432\u0440\u0443\u0447\u043d\u0443\u044e.";
