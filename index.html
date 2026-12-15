@@ -24,7 +24,7 @@ label{display:block;margin-top:16px}
 <body>
 <main>
 <h1>BLOCK</h1>
-<div class="sub">PHOTO STUDIO 5.1 PRO</div>
+<div class="sub">PHOTO STUDIO 5.2 PRO</div>
 <div class="panel">
 <label class="upload" for="photo">+ &#1047;&#1072;&#1075;&#1088;&#1091;&#1079;&#1080;&#1090;&#1100; &#1092;&#1086;&#1090;&#1086;</label>
 <input id="photo" type="file" accept="image/*">
@@ -70,7 +70,7 @@ async function loadImage(file){
 let colorCache=null,colorSource=null,colorKey='';
 function colorLayer(src){const key=['brightness','contrast','saturation'].map(id=>$(id).value).join(',');if(colorSource===src&&colorKey===key)return colorCache;
  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const q=c.getContext('2d');q.drawImage(src,0,0);const im=q.getImageData(0,0,c.width,c.height),d=im.data;const [b,k,s]=key.split(',').map(v=>Number(v)/100);
- for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];for(let j=0;j<3;j++)d[i+j]=((l+(d[i+j]-l)*s)*b-128)*k+128;}
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];for(let j=0;j<3;j++){const v=d[i+j];const target=((l+(v-l)*s)*b-128)*k+128;const delta=target-v;d[i+j]=v+(delta>0?delta*Math.min(1,(255-v)/45):delta); }}
  q.putImageData(im,0,0);colorSource=src;colorKey=key;colorCache=c;return c;}
 let graphiteCache=null;
 function graphiteBackground(w,h){
@@ -83,9 +83,9 @@ function graphiteBackground(w,h){
   const v=y/Math.max(1,h-1);
   for(let x=0;x<w;x++){
    const u=x/Math.max(1,w-1)-.5;
-   const wall=24+16*Math.sin(Math.PI*v);
-   const floor=17*Math.exp(-Math.pow((v-.78)/.19,2))*Math.exp(-Math.pow(u/.64,2));
-   const edge=9*Math.pow(Math.abs(u)*2,2);
+   const wall=34+19*Math.sin(Math.PI*v);
+   const floor=13*Math.exp(-Math.pow((v-.78)/.19,2))*Math.exp(-Math.pow(u/.64,2));
+   const edge=7*Math.pow(Math.abs(u)*2,2);
    const texture=1.5*noise()+.55*Math.sin(x*.071+y*.033)*Math.sin(y*.049-x*.018);
    const a=wall+floor-edge+texture,i=(y*w+x)*4;
    d[i]=a;d[i+1]=a;d[i+2]=a+.7;d[i+3]=255;
@@ -103,7 +103,8 @@ function render(){
  const k=Math.min(w*s/product.width,h*s/product.height);
  const iw=product.width*k,ih=product.height*k;
  const x=(w-iw)/2,y=Math.max(0,Math.min(h-ih,(h-ih)/2+h*Number($('position').value)/100));
- const strength=Number($('shadow').value)/100;
+ const overhead=product.height/product.width>1.15;
+ const strength=Number($('shadow').value)/100*(overhead?.55:1);
  function ellipse(cx,cy,rx,ry,opacity){
   ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);
   const g=ctx.createRadialGradient(0,0,0,0,0,1);
@@ -111,13 +112,14 @@ function render(){
   g.addColorStop(.45,`rgba(0,0,0,${opacity*.55})`);
   g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
  }
- ellipse(w/2,y+ih-ih*.02,iw*.53,Math.max(20,ih*.09),strength*.65);
+ if(!overhead)ellipse(w/2,y+ih-ih*.02,iw*.53,Math.max(20,ih*.09),strength*.65);
  if(!profile)profile=product.getContext('2d').getImageData(0,0,product.width,product.height).data;
  for(let j=0;j<64;j++){
   const px=Math.min(product.width-1,Math.floor((j+.5)*product.width/64));
   let py=product.height-1;while(py>0&&profile[(py*product.width+px)*4+3]<200)py--;
-  if(py>product.height*.58){ellipse(x+px*k,y+py*k+ih*.014,Math.max(8,iw*.055),Math.max(6,ih*.045),strength*.28);ellipse(x+px*k,y+py*k+ih*.004,Math.max(5,iw*.027),Math.max(3,ih*.015),strength*.55);}
+  if(!overhead&&py>product.height*.58){ellipse(x+px*k,y+py*k+ih*.014,Math.max(8,iw*.055),Math.max(6,ih*.045),strength*.28);ellipse(x+px*k,y+py*k+ih*.004,Math.max(5,iw*.027),Math.max(3,ih*.015),strength*.55);}
  }
+ if(overhead){ctx.save();ctx.shadowColor=`rgba(0,0,0,${strength*.65})`;ctx.shadowBlur=18;ctx.shadowOffsetY=5;ctx.drawImage(product,x,y,iw,ih);ctx.restore();}
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.drawImage(colorLayer(autoMode&&enhanced?enhanced:product),x,y,iw,ih);
 }
@@ -223,16 +225,20 @@ function studioEnhance(src){
    const arr=r===1?near:far;for(let ch=0;ch<3;ch++)arr[ch]+=o[j+ch];if(r===1)n++;else m++;
   }}
   const lum=.2126*o[i]+.7152*o[i+1]+.0722*o[i+2];
-  const tone=light*(.12*(1-y/h)+.035)*(255-lum)*lum/255;
-  for(let ch=0;ch<3;ch++){const v=o[i+ch];const fine=n?Math.max(-18,Math.min(18,(v-near[ch]/n)*detail*1.35)):0;const local=m?Math.max(-14,Math.min(14,(v-far[ch]/m)*detail*.65)):0;d[i+ch]=v+tone+fine+local;}
+  const protection=1-.7*Math.max(0,Math.min(1,(lum-145)/90));
+  const tone=light*(.075*(1-y/h)+.02)*(255-lum)*lum/255;
+  for(let ch=0;ch<3;ch++){const v=o[i+ch];const fine=n?Math.max(-18,Math.min(18,(v-near[ch]/n)*detail*.85*protection)):0;const local=m?Math.max(-14,Math.min(14,(v-far[ch]/m)*detail*.42*protection)):0;const delta=tone+fine+local;d[i+ch]=v+(delta>0?delta*Math.min(1,(255-v)/30):delta);}
  }
  cx.putImageData(im,0,0);return c;
 }
 $('auto').onclick=()=>{
  if(!product)return;
- if(!enhanced)enhanced=studioEnhance(product);
- autoMode=true;
- for(const [id,value] of Object.entries({brightness:105,contrast:109,saturation:105,scale:95,shadow:75,position:2}))$(id).value=value;
+ const pixels=product.getContext('2d').getImageData(0,0,product.width,product.height).data;
+ let n=0,sum=0,bright=0;for(let i=0;i<pixels.length;i+=16){if(pixels[i+3]<230)continue;const l=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];n++;sum+=l;if(l>200)bright++;}
+ const mean=sum/Math.max(1,n),white=bright/Math.max(1,n)>.25||mean>175,dark=mean<95;
+ const overhead=product.height/product.width>1.15;
+ for(const [id,value] of Object.entries({brightness:white?98:dark?104:101,contrast:white?100:104,saturation:white?100:103,detail:white?38:dark?60:50,light:white?25:45,scale:overhead?92:95,shadow:75,position:overhead?0:2}))$(id).value=value;
+ enhanced=studioEnhance(product);autoMode=true;
  render();
  $('status').textContent="\u0410\u0432\u0442\u043e\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430 BLOCK \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u0430. \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0436\u043d\u043e \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0432\u0440\u0443\u0447\u043d\u0443\u044e.";
 };
