@@ -24,7 +24,7 @@ label{display:block;margin-top:16px}
 <body>
 <main>
 <h1>BLOCK</h1>
-<div class="sub">PHOTO STUDIO 7.1 PRO</div>
+<div class="sub">PHOTO STUDIO 7.2 PRO</div>
 <div class="panel">
 <label class="upload" for="photo">+ &#1047;&#1072;&#1075;&#1088;&#1091;&#1079;&#1080;&#1090;&#1100; &#1092;&#1086;&#1090;&#1086;</label>
 <input id="photo" type="file" accept="image/*">
@@ -72,8 +72,8 @@ function colorLayer(src){const key=['brightness','contrast','saturation'].map(id
  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];for(let j=0;j<3;j++){const v=d[i+j];const target=((l+(v-l)*s)*b-128)*k+128;const delta=target-v;d[i+j]=v+(delta>0?delta*Math.min(1,(255-v)/45):delta); }}
  q.putImageData(im,0,0);colorSource=src;colorKey=key;colorCache=c;return c;}
 let graphiteCache=null, graphiteKey="";
-function graphiteBackground(w,h){
- const glow=Number($('glow').value)/100; const key=`${w},${h},${glow}`;
+function graphiteBackground(w,h,cx=.5,cy=.52,foot=.79){
+ const glow=Number($('glow').value)/100; const key=`${w},${h},${glow},${cx},${cy},${foot}`;
  if(graphiteCache&&graphiteKey===key)return graphiteCache;
  const c=document.createElement('canvas');c.width=w;c.height=h;
  const q=c.getContext('2d'),im=q.createImageData(w,h),d=im.data;
@@ -83,11 +83,11 @@ function graphiteBackground(w,h){
   const v=y/Math.max(1,h-1);
   for(let x=0;x<w;x++){
    const u=x/Math.max(1,w-1)-.5;
-    const wall=19+22*Math.exp(-Math.pow((u+.10)/.68,2)-Math.pow((v-.43)/.48,2));
-    const floor=24*Math.exp(-Math.pow((v-.76)/.23,2)-Math.pow((u+.05)/.60,2));
-    const edge=4*Math.pow(Math.abs(u)*2,2);
-    const texture=2.2*noise();
-    const halo=glow*28*Math.exp(-Math.pow(u/.53,2)-Math.pow((v-.52)/.36,2));
+    const wall=20+17*Math.exp(-((u+.08)**2/.42+(v-.40)**2/.22));
+    const floor=32*Math.exp(-((v-foot-.035)**2/.023+(u+.02)**2/.27));
+    const edge=5*(Math.abs(u)*2)**2;
+    const texture=3.0*noise();
+    const halo=glow*48*Math.exp(-((u+.5-cx)**2/.18+(v-cy)**2/.11));
     const a=wall+floor+halo-edge+texture,i=(y*w+x)*4;
    d[i]=a;d[i+1]=a;d[i+2]=a+.7;d[i+3]=255;
   }
@@ -98,12 +98,13 @@ function render(){
  const w=canvas.width,h=canvas.height;
  ctx.clearRect(0,0,w,h);
  if(bg){const k=Math.max(w/bg.width,h/bg.height);ctx.drawImage(bg,(w-bg.width*k)/2,(h-bg.height*k)/2,bg.width*k,bg.height*k);}
- else {ctx.drawImage(graphiteBackground(w,h),0,0,w,h);}
+ else if(!product){ctx.drawImage(graphiteBackground(w,h),0,0,w,h);}
  if(!product){if(preview){const k=Math.min(w/preview.width,h/preview.height);ctx.drawImage(preview,(w-preview.width*k)/2,(h-preview.height*k)/2,preview.width*k,preview.height*k);}return;}
  const s=Number($('scale').value)/100;
  const k=Math.min(w*s/product.width,h*s/product.height);
  const iw=product.width*k,ih=product.height*k;
  const x=(w-iw)/2,y=Math.max(0,Math.min(h-ih,(h-ih)/2+h*Number($('position').value)/100));
+ if(!bg)ctx.drawImage(graphiteBackground(w,h,.5,(y+ih*.48)/h,(y+ih)/h),0,0,w,h);
  const overhead=$('angle').value==='top'||($('angle').value==='auto'&&product.height/product.width>1.15);
  const strength=Number($('shadow').value)/100;
  const softness=Number($('softness').value)/100;
@@ -129,13 +130,17 @@ function render(){
     }
     function shadowLayer(depth,blur,opacity,shift){
       m.clearRect(0,0,w,h);m.fillStyle='#000';
-      for(const [xx,yy] of bottom){m.fillRect(xx-step*k*.5,yy-depth*.55+shift,step*k+2,depth);}
-      ctx.save();ctx.globalAlpha=opacity;ctx.shadowColor='#000';ctx.shadowBlur=blur;
-      ctx.shadowOffsetX=w*3;ctx.shadowOffsetY=0;ctx.drawImage(mask,-w*3,0);ctx.restore();
+      for(const [xx,yy] of bottom){m.fillRect(xx-step*k*.5,yy-depth*.65+shift,step*k+2,depth);}
+      // Blur inside a separate canvas, then composite once; avoids offscreen shadow clipping.
+      ctx.save();ctx.globalAlpha=opacity;ctx.shadowColor='rgba(0,0,0,1)';ctx.shadowBlur=blur;
+      ctx.shadowOffsetX=w*2;ctx.shadowOffsetY=0;ctx.drawImage(mask,-w*2,0);ctx.restore();
     }
-    shadowLayer(ih*.16,Math.max(18,iw*(.035+softness*.025)),strength*.55,ih*.035);
-    shadowLayer(ih*.065,Math.max(7,iw*.014),strength*.70,ih*.012);
-    shadowLayer(ih*.024,Math.max(2,iw*.0035),strength*.82,0);
+    // Broad ground penumbra, then a narrow contact layer.
+    ctx.save();ctx.translate(x+iw*.49,y+ih*.86+offset);ctx.scale(iw*.57,ih*.22);
+    const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,`rgba(0,0,0,${strength*.52})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+    shadowLayer(ih*.012,Math.max(14,iw*(.022+softness*.035)),strength*.42,ih*.018);
+    shadowLayer(ih*.009,Math.max(4,iw*.009),strength*.64,ih*.004);
+    shadowLayer(ih*.006,Math.max(1,iw*.002),strength*.78,0);
    }
   }
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
@@ -246,8 +251,8 @@ function studioEnhance(src){
   const lum=.2126*o[i]+.7152*o[i+1]+.0722*o[i+2];
   const protection=1-.48*Math.max(0,Math.min(1,(lum-170)/75));
   const softbox=Math.exp(-Math.pow((x/w-.38)/.72,2)-Math.pow((y/h-.22)/.8,2));
-  const tone=light*(.30*softbox+.03)*(255-lum)*lum/255;
-  for(let ch=0;ch<3;ch++){const v=o[i+ch];const fine=n?Math.max(-24,Math.min(24,(v-near[ch]/n)*detail*1.35*protection)):0;const local=m?Math.max(-20,Math.min(20,(v-far[ch]/m)*detail*.85*protection)):0;const delta=tone+fine+local;d[i+ch]=v+(delta>0?delta*Math.min(1,(255-v)/30):delta);}
+  const tone=light*(.44*softbox+.025)*(255-lum)*lum/255;
+  for(let ch=0;ch<3;ch++){const v=o[i+ch];const fine=n?Math.max(-24,Math.min(24,(v-near[ch]/n)*detail*1.65*protection)):0;const local=m?Math.max(-20,Math.min(20,(v-far[ch]/m)*detail*1.05*protection)):0;const delta=tone+fine+local;d[i+ch]=v+(delta>0?delta*Math.min(1,(255-v)/30):delta);}
  }
  cx.putImageData(im,0,0);return c;
 }
@@ -257,7 +262,7 @@ $('auto').onclick=()=>{
  let n=0,sum=0,bright=0;for(let i=0;i<pixels.length;i+=16){if(pixels[i+3]<230)continue;const l=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];n++;sum+=l;if(l>200)bright++;}
  const mean=sum/Math.max(1,n),white=bright/Math.max(1,n)>.25||mean>175,dark=mean<95;
  const overhead=product.height/product.width>1.15;
- for(const [id,value] of Object.entries({brightness:white?101:dark?104:102,contrast:white?106:109,saturation:100,detail:white?58:dark?68:65,light:white?48:62,glow:65,scale:overhead?96:97,shadow:82,softness:48,position:overhead?0:2}))$(id).value=value;
+ for(const [id,value] of Object.entries({brightness:white?101:dark?104:102,contrast:white?108:112,saturation:100,detail:white?68:dark?72:74,light:white?48:60,glow:78,scale:overhead?96:97,shadow:78,softness:58,position:overhead?0:2}))$(id).value=value;
  enhanced=studioEnhance(product);autoMode=true;
  render();
  $('status').textContent="\u0410\u0432\u0442\u043e\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430 BLOCK \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u0430. \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0436\u043d\u043e \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0432\u0440\u0443\u0447\u043d\u0443\u044e.";
