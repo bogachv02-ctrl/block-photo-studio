@@ -24,7 +24,7 @@ label{display:block;margin-top:16px}
 <body>
 <main>
 <h1>BLOCK</h1>
-<div class="sub">PHOTO STUDIO</div>
+<div class="sub">PHOTO STUDIO 5.0 PRO</div>
 <div class="panel">
 <label class="upload" for="photo">+ &#1047;&#1072;&#1075;&#1088;&#1091;&#1079;&#1080;&#1090;&#1100; &#1092;&#1086;&#1090;&#1086;</label>
 <input id="photo" type="file" accept="image/*">
@@ -39,10 +39,10 @@ label{display:block;margin-top:16px}
 <label>&#1053;&#1072;&#1089;&#1099;&#1097;&#1077;&#1085;&#1085;&#1086;&#1089;&#1090;&#1100;</label>
 <input id="saturation" type="range" min="70" max="130" value="100">
 <label>&#1056;&#1072;&#1079;&#1084;&#1077;&#1088; &#1090;&#1086;&#1074;&#1072;&#1088;&#1072;</label>
-<input id="scale" type="range" min="60" max="95" value="85">
+<input id="scale" type="range" min="60" max="98" value="95">
 <label>&#1048;&#1085;&#1090;&#1077;&#1085;&#1089;&#1080;&#1074;&#1085;&#1086;&#1089;&#1090;&#1100; &#1090;&#1077;&#1085;&#1080;</label>
-<input id="shadow" type="range" min="0" max="60" value="40">
-<button id="auto" disabled>&#1040;&#1074;&#1090;&#1086;&#1086;&#1073;&#1088;&#1072;&#1073;&#1086;&#1090;&#1082;&#1072; BLOCK</button>
+<input id="shadow" type="range" min="0" max="100" value="75">
+<label>&#1044;&#1077;&#1090;&#1072;&#1083;&#1080;&#1079;&#1072;&#1094;&#1080;&#1103;</label><input id="detail" type="range" min="0" max="100" value="65"><label>&#1057;&#1090;&#1091;&#1076;&#1080;&#1081;&#1085;&#1099;&#1081; &#1089;&#1074;&#1077;&#1090;</label><input id="light" type="range" min="0" max="100" value="55"><button id="auto" disabled>&#1040;&#1074;&#1090;&#1086;&#1086;&#1073;&#1088;&#1072;&#1073;&#1086;&#1090;&#1082;&#1072; BLOCK</button>
 <button id="process" disabled>&#1059;&#1076;&#1072;&#1083;&#1080;&#1090;&#1100; &#1092;&#1086;&#1085;</button>
 <button id="save" disabled>&#1057;&#1086;&#1093;&#1088;&#1072;&#1085;&#1080;&#1090;&#1100; &#1092;&#1086;&#1090;&#1086;&#1075;&#1088;&#1072;&#1092;&#1080;&#1102;</button>
 </div>
@@ -67,20 +67,16 @@ async function loadImage(file){
  }finally{URL.revokeObjectURL(url)}
 }
 
+let colorCache=null,colorSource=null,colorKey='';
+function colorLayer(src){const key=['brightness','contrast','saturation'].map(id=>$(id).value).join(',');if(colorSource===src&&colorKey===key)return colorCache;
+ const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const q=c.getContext('2d');q.drawImage(src,0,0);const im=q.getImageData(0,0,c.width,c.height),d=im.data;const [b,k,s]=key.split(',').map(v=>Number(v)/100);
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];for(let j=0;j<3;j++)d[i+j]=((l+(d[i+j]-l)*s)*b-128)*k+128;}
+ q.putImageData(im,0,0);colorSource=src;colorKey=key;colorCache=c;return c;}
 function render(){
  const w=canvas.width,h=canvas.height;
  ctx.clearRect(0,0,w,h);
- const backdrop=bg||(studio.complete&&studio.naturalWidth?studio:null);
- if(backdrop){
-  const k=Math.max(w/backdrop.width,h/backdrop.height);
-  ctx.drawImage(backdrop,(w-backdrop.width*k)/2,(h-backdrop.height*k)/2,backdrop.width*k,backdrop.height*k);
- }else{
-  const g=ctx.createRadialGradient(w/2,h*.45,0,w/2,h*.45,w*.72);
-  g.addColorStop(0,'#626262');
-  g.addColorStop(1,'#242424');
-  ctx.fillStyle=g;
-  ctx.fillRect(0,0,w,h);
- }
+ if(bg){const k=Math.max(w/bg.width,h/bg.height);ctx.drawImage(bg,(w-bg.width*k)/2,(h-bg.height*k)/2,bg.width*k,bg.height*k);}
+ else {const g=ctx.createRadialGradient(w*.49,h*.57,0,w*.49,h*.57,Math.max(w,h)*.75);g.addColorStop(0,'#444446');g.addColorStop(.55,'#303032');g.addColorStop(1,'#141416');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}
  if(!product){if(preview){const k=Math.min(w/preview.width,h/preview.height);ctx.drawImage(preview,(w-preview.width*k)/2,(h-preview.height*k)/2,preview.width*k,preview.height*k);}return;}
  const s=Number($('scale').value)/100;
  const k=Math.min(w*s/product.width,h*s/product.height);
@@ -94,18 +90,15 @@ function render(){
   g.addColorStop(.45,`rgba(0,0,0,${opacity*.55})`);
   g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
  }
- ellipse(w/2,y+ih-ih*.015,iw*.53,Math.max(20,ih*.11),strength*(autoMode?1.05:.85));
- // Contact shadows follow the lower silhouette, rather than a single oval.
+ ellipse(w/2,y+ih-ih*.02,iw*.53,Math.max(20,ih*.09),strength*.65);
  if(!profile)profile=product.getContext('2d').getImageData(0,0,product.width,product.height).data;
- for(let j=0;j<20;j++){
-  const px=Math.min(product.width-1,Math.floor((j+.5)*product.width/20));
-  let py=product.height-1;while(py>0&&profile[(py*product.width+px)*4+3]<180)py--;
-  if(py>product.height*.65)ellipse(x+px*k,y+py*k,Math.max(8,iw*.065),Math.max(5,ih*.027),strength*(autoMode?.65:.45));
+ for(let j=0;j<64;j++){
+  const px=Math.min(product.width-1,Math.floor((j+.5)*product.width/64));
+  let py=product.height-1;while(py>0&&profile[(py*product.width+px)*4+3]<200)py--;
+  if(py>product.height*.58){ellipse(x+px*k,y+py*k+ih*.014,Math.max(8,iw*.055),Math.max(6,ih*.045),strength*.28);ellipse(x+px*k,y+py*k+ih*.004,Math.max(5,iw*.027),Math.max(3,ih*.015),strength*.55);}
  }
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- ctx.filter=`brightness(${$('brightness').value}%) contrast(${$('contrast').value}%) saturate(${$('saturation').value}%)`;
- ctx.drawImage(autoMode&&enhanced?enhanced:product,x,y,iw,ih);
- ctx.filter='none';
+ ctx.drawImage(colorLayer(autoMode&&enhanced?enhanced:product),x,y,iw,ih);
 }
 
 $('photo').onchange=async e=>{
@@ -182,7 +175,7 @@ $('process').onclick=async()=>{
   product.width=r-l+1;
   product.height=b-u+1;
   product.getContext('2d').drawImage(t,l,u,product.width,product.height,0,0,product.width,product.height);
-  render();
+  $('auto').onclick();
   $('save').disabled=false; $('auto').disabled=false;
   $('status').textContent='\u0413\u043e\u0442\u043e\u0432\u043e! \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u0442\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u0435.';
  }catch(err){
@@ -198,29 +191,27 @@ $('process').onclick=async()=>{
 function studioEnhance(src){
  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;
  const cx=c.getContext('2d');cx.drawImage(src,0,0);
- const im=cx.getImageData(0,0,c.width,c.height), d=im.data, original=new Uint8ClampedArray(d);
- const w=c.width,h=c.height;
+ const im=cx.getImageData(0,0,c.width,c.height),d=im.data,o=new Uint8ClampedArray(d),w=c.width,h=c.height;
+ const detail=Number($('detail').value)/100,light=Number($('light').value)/100;
+ // Alpha-aware multiscale detail, preserving the original silhouette.
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const i=(y*w+x)*4;if(original[i+3]<8)continue;
-  const light=1.065-.055*y/Math.max(1,h-1);
-  for(let ch=0;ch<3;ch++){
-   let sum=0,n=0;
-   for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
-    const xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;
-    const j=(yy*w+xx)*4;if(original[j+3]<230)continue;
-    sum+=original[j+ch];n++;
-   }
-   const v=original[i+ch], detail=n&&original[i+3]>230?Math.max(-9,Math.min(9,(v-sum/n)*.28)):0;
-   d[i+ch]=Math.max(0,Math.min(255,v+(light-1)*v*(1-v/255)+detail));
-  }
+  const i=(y*w+x)*4;if(o[i+3]<8)continue;
+  let near=[0,0,0],far=[0,0,0],n=0,m=0;
+  if(o[i+3]>230){for(const r of [1,5])for(const [dx,dy] of [[-r,0],[r,0],[0,-r],[0,r]]){
+   const xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;const j=(yy*w+xx)*4;if(o[j+3]<230)continue;
+   const arr=r===1?near:far;for(let ch=0;ch<3;ch++)arr[ch]+=o[j+ch];if(r===1)n++;else m++;
+  }}
+  const lum=.2126*o[i]+.7152*o[i+1]+.0722*o[i+2];
+  const tone=light*(.12*(1-y/h)+.035)*(255-lum)*lum/255;
+  for(let ch=0;ch<3;ch++){const v=o[i+ch];const fine=n?Math.max(-18,Math.min(18,(v-near[ch]/n)*detail*1.35)):0;const local=m?Math.max(-14,Math.min(14,(v-far[ch]/m)*detail*.65)):0;d[i+ch]=v+tone+fine+local;}
  }
  cx.putImageData(im,0,0);return c;
 }
 $('auto').onclick=()=>{
- if(!product||busy)return;
+ if(!product)return;
  if(!enhanced)enhanced=studioEnhance(product);
  autoMode=true;
- for(const [id,value] of Object.entries({brightness:102,contrast:104,saturation:101,scale:80,shadow:48,position:2}))$(id).value=value;
+ for(const [id,value] of Object.entries({brightness:105,contrast:109,saturation:105,scale:95,shadow:75,position:2}))$(id).value=value;
  render();
  $('status').textContent="\u0410\u0432\u0442\u043e\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430 BLOCK \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u0430. \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0436\u043d\u043e \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0432\u0440\u0443\u0447\u043d\u0443\u044e.";
 };
@@ -230,6 +221,7 @@ $('format').onchange=()=>{const [w,h]=$('format').value.split(',').map(Number);c
  $(id).oninput=()=>{if(product)render()};
 });
 
+['detail','light'].forEach(id=>{$(id).onchange=()=>{if(product){enhanced=studioEnhance(product);autoMode=true;render();}}});
 $('save').onclick=()=>{
  canvas.toBlob(async blob=>{
   if(!blob)return;
