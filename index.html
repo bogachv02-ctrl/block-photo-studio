@@ -25,24 +25,24 @@ label{display:block;margin-top:16px}
 <h1>BLOCK</h1>
 <div class="sub">PHOTO STUDIO</div>
 <div class="panel">
-<label class="upload" for="photo">+ Загрузить фото</label>
+<label class="upload" for="photo">+ ÐÐ°Ð³ÑÑÐ·Ð¸ÑÑ ÑÐ¾ÑÐ¾</label>
 <input id="photo" type="file" accept="image/*">
-<label class="upload" for="background">Выбрать свой фон</label>
+<label class="upload" for="background">ÐÑÐ±ÑÐ°ÑÑ ÑÐ²Ð¾Ð¹ ÑÐ¾Ð½</label>
 <input id="background" type="file" accept="image/*">
-<p id="status">Выберите фотографию товара</p>
+<p id="status">ÐÑÐ±ÐµÑÐ¸ÑÐµ ÑÐ¾ÑÐ¾Ð³ÑÐ°ÑÐ¸Ñ ÑÐ¾Ð²Ð°ÑÐ°</p>
 <canvas id="canvas" width="1200" height="1200"></canvas>
-<label>Яркость</label>
+<label>Ð¯ÑÐºÐ¾ÑÑÑ</label>
 <input id="brightness" type="range" min="80" max="120" value="100">
-<label>Контраст</label>
+<label>ÐÐ¾Ð½ÑÑÐ°ÑÑ</label>
 <input id="contrast" type="range" min="80" max="120" value="100">
-<label>Насыщенность</label>
+<label>ÐÐ°ÑÑÑÐµÐ½Ð½Ð¾ÑÑÑ</label>
 <input id="saturation" type="range" min="70" max="130" value="100">
-<label>Размер товара</label>
+<label>Ð Ð°Ð·Ð¼ÐµÑ ÑÐ¾Ð²Ð°ÑÐ°</label>
 <input id="scale" type="range" min="60" max="95" value="85">
-<label>Интенсивность тени</label>
+<label>ÐÐ½ÑÐµÐ½ÑÐ¸Ð²Ð½Ð¾ÑÑÑ ÑÐµÐ½Ð¸</label>
 <input id="shadow" type="range" min="0" max="60" value="25">
-<button id="process" disabled>Удалить фон</button>
-<button id="save" disabled>Сохранить фотографию</button>
+<button id="process" disabled>Ð£Ð´Ð°Ð»Ð¸ÑÑ ÑÐ¾Ð½</button>
+<button id="save" disabled>Ð¡Ð¾ÑÑÐ°Ð½Ð¸ÑÑ ÑÐ¾ÑÐ¾Ð³ÑÐ°ÑÐ¸Ñ</button>
 </div>
 </main>
 <script type="module">
@@ -106,16 +106,16 @@ $('photo').onchange=async e=>{
   const k=Math.min(1200/img.width,1200/img.height);
   ctx.drawImage(img,(1200-img.width*k)/2,(1200-img.height*k)/2,img.width*k,img.height*k);
   $('process').disabled=false;
-  $('status').textContent='Фото загружено. Нажмите «Удалить фон».';
+  $('status').textContent='Ð¤Ð¾ÑÐ¾ Ð·Ð°Ð³ÑÑÐ¶ÐµÐ½Ð¾. ÐÐ°Ð¶Ð¼Ð¸ÑÐµ Â«Ð£Ð´Ð°Ð»Ð¸ÑÑ ÑÐ¾Ð½Â».';
  }catch(err){
-  $('status').textContent='Не удалось открыть фото. Попробуйте JPG.';
+  $('status').textContent='ÐÐµ ÑÐ´Ð°Ð»Ð¾ÑÑ Ð¾ÑÐºÑÑÑÑ ÑÐ¾ÑÐ¾. ÐÐ¾Ð¿ÑÐ¾Ð±ÑÐ¹ÑÐµ JPG.';
  }
 };
 
 $('background').onchange=async e=>{
  if(!e.target.files[0])return;
  try{bg=await loadImage(e.target.files[0]);render()}
- catch(err){$('status').textContent='Ошибка загрузки фона'}
+ catch(err){$('status').textContent='ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð³ÑÑÐ·ÐºÐ¸ ÑÐ¾Ð½Ð°'}
 };
 
 $('process').onclick=async()=>{
@@ -124,7 +124,7 @@ $('process').onclick=async()=>{
  $('process').disabled=true;
  $('photo').disabled=true;
  $('save').disabled=true;
- $('status').textContent='Загрузка AI-модели. Первый запуск может занять несколько минут.';
+ $('status').textContent='ÐÐ°Ð³ÑÑÐ·ÐºÐ° AI-Ð¼Ð¾Ð´ÐµÐ»Ð¸. ÐÐµÑÐ²ÑÐ¹ Ð·Ð°Ð¿ÑÑÐº Ð¼Ð¾Ð¶ÐµÑ Ð·Ð°Ð½ÑÑÑ Ð½ÐµÑÐºÐ¾Ð»ÑÐºÐ¾ Ð¼Ð¸Ð½ÑÑ.';
  try{
   const {removeBackground}=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
   const img=await loadImage(source);
@@ -136,9 +136,9 @@ $('process').onclick=async()=>{
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));
   const result=await removeBackground(blob,{
    device:'cpu',
-   model:'isnet_quint8',
+   model:'isnet_fp16',
    progress:(key,current,total)=>{
-    $('status').textContent=total>0?'Обработка: '+Math.round(current/total*100)+'%':'Обработка...';
+    $('status').textContent=total>0?'ÐÐ±ÑÐ°Ð±Ð¾ÑÐºÐ°: '+Math.round(current/total*100)+'%':'ÐÐ±ÑÐ°Ð±Ð¾ÑÐºÐ°...';
    }
   });
   const cut=await loadImage(result);
@@ -146,7 +146,14 @@ $('process').onclick=async()=>{
   t.width=cut.width;t.height=cut.height;
   const tc=t.getContext('2d');
   tc.drawImage(cut,0,0);
-  const d=tc.getImageData(0,0,t.width,t.height).data;
+  const mask=tc.getImageData(0,0,t.width,t.height);
+  const d=mask.data;
+  // Suppress faint background remnants while preserving soft edges.
+  for(let i=3;i<d.length;i+=4){
+   const a=d[i];
+   d[i]=a<=55?0:a>=220?255:Math.round((a-55)*255/165);
+  }
+  tc.putImageData(mask,0,0);
   let l=t.width,r=-1,u=t.height,b=-1;
   for(let y=0;y<t.height;y++){
    for(let x=0;x<t.width;x++){
@@ -156,16 +163,16 @@ $('process').onclick=async()=>{
     }
    }
   }
-  if(r<l)throw new Error('Товар не найден');
+  if(r<l)throw new Error('Ð¢Ð¾Ð²Ð°Ñ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½');
   product=document.createElement('canvas');
   product.width=r-l+1;
   product.height=b-u+1;
   product.getContext('2d').drawImage(t,l,u,product.width,product.height,0,0,product.width,product.height);
   render();
   $('save').disabled=false;
-  $('status').textContent='Готово! Настройте изображение и сохраните.';
+  $('status').textContent='ÐÐ¾ÑÐ¾Ð²Ð¾! ÐÐ°ÑÑÑÐ¾Ð¹ÑÐµ Ð¸Ð·Ð¾Ð±ÑÐ°Ð¶ÐµÐ½Ð¸Ðµ Ð¸ ÑÐ¾ÑÑÐ°Ð½Ð¸ÑÐµ.';
  }catch(err){
-  $('status').textContent='Ошибка обработки: '+err.message;
+  $('status').textContent='ÐÑÐ¸Ð±ÐºÐ° Ð¾Ð±ÑÐ°Ð±Ð¾ÑÐºÐ¸: '+err.message;
  }finally{
   busy=false;
   $('process').disabled=false;
