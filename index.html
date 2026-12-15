@@ -24,12 +24,12 @@ label{display:block;margin-top:16px}
 <body>
 <main>
 <h1>BLOCK</h1>
-<div class="sub">PHOTO STUDIO 6.1 PRO</div>
+<div class="sub">PHOTO STUDIO 7.0 PRO</div>
 <div class="panel">
 <label class="upload" for="photo">+ &#1047;&#1072;&#1075;&#1088;&#1091;&#1079;&#1080;&#1090;&#1100; &#1092;&#1086;&#1090;&#1086;</label>
 <input id="photo" type="file" accept="image/*">
 <label class="upload" for="background">&#1042;&#1099;&#1073;&#1088;&#1072;&#1090;&#1100; &#1089;&#1074;&#1086;&#1081; &#1092;&#1086;&#1085;</label>
-<input id="background" type="file" accept="image/*">
+<input id="background" type="file" accept="image/*"><button id="resetBg" type="button">ÐÐµÑÐ½ÑÑÑ ÑÑÑÐ´Ð¸Ð¹Ð½ÑÐ¹ ÑÐ¾Ð½</button>
 <p id="status">&#1042;&#1099;&#1073;&#1077;&#1088;&#1080;&#1090;&#1077; &#1092;&#1086;&#1090;&#1086;&#1075;&#1088;&#1072;&#1092;&#1080;&#1102; &#1090;&#1086;&#1074;&#1072;&#1088;&#1072;</p>
 <canvas id="canvas" width="1200" height="1200"></canvas>
 <label>&#1060;&#1086;&#1088;&#1084;&#1072;&#1090; &#1092;&#1086;&#1090;&#1086;&#1075;&#1088;&#1072;&#1092;&#1080;&#1080;</label><select id="format"><option value="1200,1200">1:1 &#8212; &#1082;&#1074;&#1072;&#1076;&#1088;&#1072;&#1090;</option><option value="1200,1600">3:4 &#8212; &#1074;&#1077;&#1088;&#1090;&#1080;&#1082;&#1072;&#1083;&#1100;&#1085;&#1099;&#1081;</option><option value="1600,1200">4:3 &#8212; &#1075;&#1086;&#1088;&#1080;&#1079;&#1086;&#1085;&#1090;&#1072;&#1083;&#1100;&#1085;&#1099;&#1081;</option></select><label>&#1055;&#1086;&#1083;&#1086;&#1078;&#1077;&#1085;&#1080;&#1077; &#1087;&#1086; &#1074;&#1077;&#1088;&#1090;&#1080;&#1082;&#1072;&#1083;&#1080;</label><input id="position" type="range" min="-15" max="15" value="3"><label>&#1071;&#1088;&#1082;&#1086;&#1089;&#1090;&#1100;</label>
@@ -39,7 +39,7 @@ label{display:block;margin-top:16px}
 <label>&#1053;&#1072;&#1089;&#1099;&#1097;&#1077;&#1085;&#1085;&#1086;&#1089;&#1090;&#1100;</label>
 <input id="saturation" type="range" min="70" max="130" value="100">
 <label>&#1056;&#1072;&#1079;&#1084;&#1077;&#1088; &#1090;&#1086;&#1074;&#1072;&#1088;&#1072;</label>
-<input id="scale" type="range" min="60" max="99" value="97">
+<input id="scale" type="range" min="60" max="99" value="96">
 <label>&#1048;&#1085;&#1090;&#1077;&#1085;&#1089;&#1080;&#1074;&#1085;&#1086;&#1089;&#1090;&#1100; &#1090;&#1077;&#1085;&#1080;</label>
 <input id="shadow" type="range" min="0" max="100" value="75">
 <label>&#1056;&#1072;&#1082;&#1091;&#1088;&#1089; &#1090;&#1077;&#1085;&#1080;</label><select id="angle"><option value="auto">&#1040;&#1074;&#1090;&#1086;</option><option value="side">&#1057;&#1073;&#1086;&#1082;&#1091; / &#1087;&#1086;&#1076; &#1091;&#1075;&#1083;&#1086;&#1084;</option><option value="top">&#1042;&#1080;&#1076; &#1089;&#1074;&#1077;&#1088;&#1093;&#1091;</option></select>
@@ -82,11 +82,11 @@ function graphiteBackground(w,h){
   const v=y/Math.max(1,h-1);
   for(let x=0;x<w;x++){
    const u=x/Math.max(1,w-1)-.5;
-   const wall=20+30*Math.exp(-Math.pow((u+.04)/.62,2)-Math.pow((v-.43)/.39,2));
-   const floor=29*Math.exp(-Math.pow((v-.83)/.19,2)-Math.pow((u+.02)/.65,2));
-   const edge=5*Math.pow(Math.abs(u)*2,2);
-   const texture=5*noise()+1.6*Math.sin(x*.071+y*.033)*Math.sin(y*.049-x*.018)+1.2*Math.sin(x*.017+y*.023);
-   const a=wall+floor-edge+texture,i=(y*w+x)*4;
+    const wall=19+22*Math.exp(-Math.pow((u+.10)/.68,2)-Math.pow((v-.43)/.48,2));
+    const floor=24*Math.exp(-Math.pow((v-.76)/.23,2)-Math.pow((u+.05)/.60,2));
+    const edge=4*Math.pow(Math.abs(u)*2,2);
+    const texture=2.2*noise();
+    const a=wall+floor-edge+texture,i=(y*w+x)*4;
    d[i]=a;d[i+1]=a;d[i+2]=a+.7;d[i+3]=255;
   }
  }
@@ -116,26 +116,26 @@ function render(){
  if(strength>0){
   if(overhead){cast(0,ih*.008+offset,Math.max(3,iw*.012),strength*.70);cast(iw*.008,ih*.009+offset,Math.max(8,iw*(.025+softness*.035)),strength*.65);}
   else {
-   // Project the lower silhouette onto a floor plane, rather than outline the shoe.
-   const mask=document.createElement('canvas');mask.width=w;mask.height=h;const m=mask.getContext('2d');
-   const step=Math.max(1,Math.floor(product.width/500));
-   const ground=y+ih+offset;
-   for(let px=0;px<product.width;px+=step){
-    let py=product.height-1;while(py>0&&profile[(py*product.width+px)*4+3]<180)py--;
-    if(py<product.height*.48)continue;
-    const xx=x+px*k,yy=y+py*k+offset;
-    m.fillStyle='#000';m.fillRect(xx,yy-ih*.018,step*k+1,Math.max(4,ih*.045));
+    // Build contact and ambient shadows from the actual lower edge.
+    const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+    const m=mask.getContext('2d');
+    const step=Math.max(1,Math.floor(product.width/600));
+    const bottom=[];
+    for(let px=0;px<product.width;px+=step){
+      let py=product.height-1;while(py>0&&profile[(py*product.width+px)*4+3]<180)py--;
+      if(py>product.height*.48)bottom.push([x+px*k,y+py*k+offset]);
+    }
+    function shadowLayer(depth,blur,opacity,shift){
+      m.clearRect(0,0,w,h);m.fillStyle='#000';
+      for(const [xx,yy] of bottom){m.fillRect(xx-step*k*.5,yy-depth*.55+shift,step*k+2,depth);}
+      ctx.save();ctx.globalAlpha=opacity;ctx.shadowColor='#000';ctx.shadowBlur=blur;
+      ctx.shadowOffsetX=w*3;ctx.shadowOffsetY=0;ctx.drawImage(mask,-w*3,0);ctx.restore();
+    }
+    shadowLayer(ih*.16,Math.max(18,iw*(.035+softness*.025)),strength*.55,ih*.035);
+    shadowLayer(ih*.065,Math.max(7,iw*.014),strength*.70,ih*.012);
+    shadowLayer(ih*.024,Math.max(2,iw*.0035),strength*.82,0);
    }
-   function ellipse(cx,cy,rx,ry,opacity){ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,`rgba(0,0,0,${opacity})`);g.addColorStop(.45,`rgba(0,0,0,${opacity*.65})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();}
-   ellipse(x+iw*.48,ground-ih*.065,iw*.57,ih*(.17+softness*.12),strength*.72);
-   ellipse(x+iw*.58,ground-ih*.025,iw*.43,ih*.12,strength*.52);
-   function layer(blur,dy,opacity){ctx.save();ctx.globalAlpha=opacity;ctx.shadowColor='#000';ctx.shadowBlur=blur;ctx.shadowOffsetX=w*3;ctx.shadowOffsetY=dy;ctx.drawImage(mask,-w*3,0);ctx.restore();}
-   layer(Math.max(22,iw*(.045+softness*.045)),ih*.025,strength*.65);
-   layer(Math.max(8,iw*.019),ih*.008,strength*.60);
-   layer(Math.max(3,iw*.006),-ih*.003,strength*.48);
-
   }
- }
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.drawImage(colorLayer(autoMode&&enhanced?enhanced:product),x,y,iw,ih);
 }
@@ -157,6 +157,7 @@ $('photo').onchange=async e=>{
  }
 };
 
+$('resetBg').onclick=()=>{bg=null;$('background').value='';render();};
 $('background').onchange=async e=>{
  if(!e.target.files[0])return;
  try{bg=await loadImage(e.target.files[0]);render()}
@@ -196,7 +197,7 @@ $('process').onclick=async()=>{
   // Suppress faint background remnants while preserving soft edges.
   for(let i=3;i<d.length;i+=4){
    const a=d[i];
-   d[i]=a<=55?0:a>=220?255:Math.round((a-55)*255/165);
+   d[i]=a<=25?0:a>=245?255:Math.round((a-25)*255/220);
   }
   tc.putImageData(mask,0,0);
   let l=t.width,r=-1,u=t.height,b=-1;
@@ -243,7 +244,7 @@ function studioEnhance(src){
   const lum=.2126*o[i]+.7152*o[i+1]+.0722*o[i+2];
   const protection=1-.48*Math.max(0,Math.min(1,(lum-170)/75));
   const softbox=Math.exp(-Math.pow((x/w-.38)/.72,2)-Math.pow((y/h-.22)/.8,2));
-  const tone=light*(.48*softbox+.06)*(255-lum)*lum/255 + 8*Math.exp(-Math.pow((lum-190)/55,2))*Math.min(1,(255-lum)/35);
+  const tone=light*(.30*softbox+.03)*(255-lum)*lum/255;
   for(let ch=0;ch<3;ch++){const v=o[i+ch];const fine=n?Math.max(-18,Math.min(18,(v-near[ch]/n)*detail*.85*protection)):0;const local=m?Math.max(-14,Math.min(14,(v-far[ch]/m)*detail*.42*protection)):0;const delta=tone+fine+local;d[i+ch]=v+(delta>0?delta*Math.min(1,(255-v)/30):delta);}
  }
  cx.putImageData(im,0,0);return c;
@@ -254,7 +255,7 @@ $('auto').onclick=()=>{
  let n=0,sum=0,bright=0;for(let i=0;i<pixels.length;i+=16){if(pixels[i+3]<230)continue;const l=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];n++;sum+=l;if(l>200)bright++;}
  const mean=sum/Math.max(1,n),white=bright/Math.max(1,n)>.25||mean>175,dark=mean<95;
  const overhead=product.height/product.width>1.15;
- for(const [id,value] of Object.entries({brightness:white?101:dark?104:102,contrast:white?105:109,saturation:white?102:107,detail:white?58:dark?60:62,light:white?65:72,scale:overhead?99:98,shadow:88,softness:65,position:overhead?0:1}))$(id).value=value;
+ for(const [id,value] of Object.entries({brightness:white?101:dark?104:102,contrast:white?103:105,saturation:100,detail:white?35:dark?45:40,light:white?45:60,scale:overhead?96:97,shadow:82,softness:48,position:overhead?0:2}))$(id).value=value;
  enhanced=studioEnhance(product);autoMode=true;
  render();
  $('status').textContent="\u0410\u0432\u0442\u043e\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430 BLOCK \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u0430. \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0436\u043d\u043e \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0432\u0440\u0443\u0447\u043d\u0443\u044e.";
