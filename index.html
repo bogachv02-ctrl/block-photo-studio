@@ -24,7 +24,7 @@ label{display:block;margin-top:16px}
 <body>
 <main>
 <h1>BLOCK</h1>
-<div class="sub">PHOTO STUDIO 7.0 PRO</div>
+<div class="sub">PHOTO STUDIO 7.1 PRO</div>
 <div class="panel">
 <label class="upload" for="photo">+ &#1047;&#1072;&#1075;&#1088;&#1091;&#1079;&#1080;&#1090;&#1100; &#1092;&#1086;&#1090;&#1086;</label>
 <input id="photo" type="file" accept="image/*">
@@ -45,7 +45,7 @@ label{display:block;margin-top:16px}
 <label>&#1056;&#1072;&#1082;&#1091;&#1088;&#1089; &#1090;&#1077;&#1085;&#1080;</label><select id="angle"><option value="auto">&#1040;&#1074;&#1090;&#1086;</option><option value="side">&#1057;&#1073;&#1086;&#1082;&#1091; / &#1087;&#1086;&#1076; &#1091;&#1075;&#1083;&#1086;&#1084;</option><option value="top">&#1042;&#1080;&#1076; &#1089;&#1074;&#1077;&#1088;&#1093;&#1091;</option></select>
 <label>&#1052;&#1103;&#1075;&#1082;&#1086;&#1089;&#1090;&#1100; &#1090;&#1077;&#1085;&#1080;</label><input id="softness" type="range" min="0" max="100" value="45">
 <label>&#1057;&#1084;&#1077;&#1097;&#1077;&#1085;&#1080;&#1077; &#1090;&#1077;&#1085;&#1080;</label><input id="shadowOffset" type="range" min="-3" max="3" step="0.25" value="0">
-<label>&#1044;&#1077;&#1090;&#1072;&#1083;&#1080;&#1079;&#1072;&#1094;&#1080;&#1103;</label><input id="detail" type="range" min="0" max="100" value="65"><label>&#1057;&#1090;&#1091;&#1076;&#1080;&#1081;&#1085;&#1099;&#1081; &#1089;&#1074;&#1077;&#1090;</label><input id="light" type="range" min="0" max="100" value="55"><button id="auto" disabled>&#1040;&#1074;&#1090;&#1086;&#1086;&#1073;&#1088;&#1072;&#1073;&#1086;&#1090;&#1082;&#1072; BLOCK</button>
+<label>&#1044;&#1077;&#1090;&#1072;&#1083;&#1080;&#1079;&#1072;&#1094;&#1080;&#1103;</label><input id="detail" type="range" min="0" max="100" value="65"><label>&#1057;&#1090;&#1091;&#1076;&#1080;&#1081;&#1085;&#1099;&#1081; &#1089;&#1074;&#1077;&#1090;</label><input id="light" type="range" min="0" max="100" value="55"><label>Ð¡Ð²ÐµÑ Ð²Ð¾ÐºÑÑÐ³ Ð¾Ð±ÑÐ²Ð¸</label><input id="glow" type="range" min="0" max="100" value="65"><button id="auto" disabled>&#1040;&#1074;&#1090;&#1086;&#1086;&#1073;&#1088;&#1072;&#1073;&#1086;&#1090;&#1082;&#1072; BLOCK</button>
 <button id="process" disabled>&#1059;&#1076;&#1072;&#1083;&#1080;&#1090;&#1100; &#1092;&#1086;&#1085;</button>
 <button id="save" disabled>&#1057;&#1086;&#1093;&#1088;&#1072;&#1085;&#1080;&#1090;&#1100; &#1092;&#1086;&#1090;&#1086;&#1075;&#1088;&#1072;&#1092;&#1080;&#1102;</button>
 </div>
@@ -71,9 +71,10 @@ function colorLayer(src){const key=['brightness','contrast','saturation'].map(id
  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const q=c.getContext('2d');q.drawImage(src,0,0);const im=q.getImageData(0,0,c.width,c.height),d=im.data;const [b,k,s]=key.split(',').map(v=>Number(v)/100);
  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];for(let j=0;j<3;j++){const v=d[i+j];const target=((l+(v-l)*s)*b-128)*k+128;const delta=target-v;d[i+j]=v+(delta>0?delta*Math.min(1,(255-v)/45):delta); }}
  q.putImageData(im,0,0);colorSource=src;colorKey=key;colorCache=c;return c;}
-let graphiteCache=null;
+let graphiteCache=null, graphiteKey="";
 function graphiteBackground(w,h){
- if(graphiteCache&&graphiteCache.width===w&&graphiteCache.height===h)return graphiteCache;
+ const glow=Number($('glow').value)/100; const key=`${w},${h},${glow}`;
+ if(graphiteCache&&graphiteKey===key)return graphiteCache;
  const c=document.createElement('canvas');c.width=w;c.height=h;
  const q=c.getContext('2d'),im=q.createImageData(w,h),d=im.data;
  let seed=213;
@@ -86,11 +87,12 @@ function graphiteBackground(w,h){
     const floor=24*Math.exp(-Math.pow((v-.76)/.23,2)-Math.pow((u+.05)/.60,2));
     const edge=4*Math.pow(Math.abs(u)*2,2);
     const texture=2.2*noise();
-    const a=wall+floor-edge+texture,i=(y*w+x)*4;
+    const halo=glow*28*Math.exp(-Math.pow(u/.53,2)-Math.pow((v-.52)/.36,2));
+    const a=wall+floor+halo-edge+texture,i=(y*w+x)*4;
    d[i]=a;d[i+1]=a;d[i+2]=a+.7;d[i+3]=255;
   }
  }
- q.putImageData(im,0,0);graphiteCache=c;return c;
+ q.putImageData(im,0,0);graphiteCache=c;graphiteKey=key;return c;
 }
 function render(){
  const w=canvas.width,h=canvas.height;
@@ -245,7 +247,7 @@ function studioEnhance(src){
   const protection=1-.48*Math.max(0,Math.min(1,(lum-170)/75));
   const softbox=Math.exp(-Math.pow((x/w-.38)/.72,2)-Math.pow((y/h-.22)/.8,2));
   const tone=light*(.30*softbox+.03)*(255-lum)*lum/255;
-  for(let ch=0;ch<3;ch++){const v=o[i+ch];const fine=n?Math.max(-18,Math.min(18,(v-near[ch]/n)*detail*.85*protection)):0;const local=m?Math.max(-14,Math.min(14,(v-far[ch]/m)*detail*.42*protection)):0;const delta=tone+fine+local;d[i+ch]=v+(delta>0?delta*Math.min(1,(255-v)/30):delta);}
+  for(let ch=0;ch<3;ch++){const v=o[i+ch];const fine=n?Math.max(-24,Math.min(24,(v-near[ch]/n)*detail*1.35*protection)):0;const local=m?Math.max(-20,Math.min(20,(v-far[ch]/m)*detail*.85*protection)):0;const delta=tone+fine+local;d[i+ch]=v+(delta>0?delta*Math.min(1,(255-v)/30):delta);}
  }
  cx.putImageData(im,0,0);return c;
 }
@@ -255,12 +257,13 @@ $('auto').onclick=()=>{
  let n=0,sum=0,bright=0;for(let i=0;i<pixels.length;i+=16){if(pixels[i+3]<230)continue;const l=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];n++;sum+=l;if(l>200)bright++;}
  const mean=sum/Math.max(1,n),white=bright/Math.max(1,n)>.25||mean>175,dark=mean<95;
  const overhead=product.height/product.width>1.15;
- for(const [id,value] of Object.entries({brightness:white?101:dark?104:102,contrast:white?103:105,saturation:100,detail:white?35:dark?45:40,light:white?45:60,scale:overhead?96:97,shadow:82,softness:48,position:overhead?0:2}))$(id).value=value;
+ for(const [id,value] of Object.entries({brightness:white?101:dark?104:102,contrast:white?106:109,saturation:100,detail:white?58:dark?68:65,light:white?48:62,glow:65,scale:overhead?96:97,shadow:82,softness:48,position:overhead?0:2}))$(id).value=value;
  enhanced=studioEnhance(product);autoMode=true;
  render();
  $('status').textContent="\u0410\u0432\u0442\u043e\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430 BLOCK \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u0430. \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0436\u043d\u043e \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0432\u0440\u0443\u0447\u043d\u0443\u044e.";
 };
 
+$('glow').oninput=()=>render();
 $('format').onchange=()=>{const [w,h]=$('format').value.split(',').map(Number);canvas.width=w;canvas.height=h;render();};
 ['brightness','contrast','saturation','scale','shadow','position','angle','softness','shadowOffset'].forEach(id=>{
  $(id).oninput=()=>{if(product)render()};
