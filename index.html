@@ -42,6 +42,9 @@ label{display:block;margin-top:16px}
 <input id="scale" type="range" min="60" max="98" value="95">
 <label>&#1048;&#1085;&#1090;&#1077;&#1085;&#1089;&#1080;&#1074;&#1085;&#1086;&#1089;&#1090;&#1100; &#1090;&#1077;&#1085;&#1080;</label>
 <input id="shadow" type="range" min="0" max="100" value="75">
+<label>&#1056;&#1072;&#1082;&#1091;&#1088;&#1089; &#1090;&#1077;&#1085;&#1080;</label><select id="angle"><option value="auto">&#1040;&#1074;&#1090;&#1086;</option><option value="side">&#1057;&#1073;&#1086;&#1082;&#1091; / &#1087;&#1086;&#1076; &#1091;&#1075;&#1083;&#1086;&#1084;</option><option value="top">&#1042;&#1080;&#1076; &#1089;&#1074;&#1077;&#1088;&#1093;&#1091;</option></select>
+<label>&#1052;&#1103;&#1075;&#1082;&#1086;&#1089;&#1090;&#1100; &#1090;&#1077;&#1085;&#1080;</label><input id="softness" type="range" min="0" max="100" value="45">
+<label>&#1057;&#1084;&#1077;&#1097;&#1077;&#1085;&#1080;&#1077; &#1090;&#1077;&#1085;&#1080;</label><input id="shadowOffset" type="range" min="-3" max="3" step="0.25" value="0">
 <label>&#1044;&#1077;&#1090;&#1072;&#1083;&#1080;&#1079;&#1072;&#1094;&#1080;&#1103;</label><input id="detail" type="range" min="0" max="100" value="65"><label>&#1057;&#1090;&#1091;&#1076;&#1080;&#1081;&#1085;&#1099;&#1081; &#1089;&#1074;&#1077;&#1090;</label><input id="light" type="range" min="0" max="100" value="55"><button id="auto" disabled>&#1040;&#1074;&#1090;&#1086;&#1086;&#1073;&#1088;&#1072;&#1073;&#1086;&#1090;&#1082;&#1072; BLOCK</button>
 <button id="process" disabled>&#1059;&#1076;&#1072;&#1083;&#1080;&#1090;&#1100; &#1092;&#1086;&#1085;</button>
 <button id="save" disabled>&#1057;&#1086;&#1093;&#1088;&#1072;&#1085;&#1080;&#1090;&#1100; &#1092;&#1086;&#1090;&#1086;&#1075;&#1088;&#1072;&#1092;&#1080;&#1102;</button>
@@ -103,23 +106,34 @@ function render(){
  const k=Math.min(w*s/product.width,h*s/product.height);
  const iw=product.width*k,ih=product.height*k;
  const x=(w-iw)/2,y=Math.max(0,Math.min(h-ih,(h-ih)/2+h*Number($('position').value)/100));
- const overhead=product.height/product.width>1.15;
- const strength=Number($('shadow').value)/100*(overhead?.55:1);
- function ellipse(cx,cy,rx,ry,opacity){
-  ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);
-  const g=ctx.createRadialGradient(0,0,0,0,0,1);
-  g.addColorStop(0,`rgba(0,0,0,${opacity})`);
-  g.addColorStop(.45,`rgba(0,0,0,${opacity*.55})`);
-  g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
- }
- if(!overhead)ellipse(w/2,y+ih-ih*.02,iw*.53,Math.max(20,ih*.09),strength*.65);
+ const overhead=$('angle').value==='top'||($('angle').value==='auto'&&product.height/product.width>1.15);
+ const strength=Number($('shadow').value)/100;
+ const softness=Number($('softness').value)/100;
+ const offset=Number($('shadowOffset').value)*ih/100;
  if(!profile)profile=product.getContext('2d').getImageData(0,0,product.width,product.height).data;
- for(let j=0;j<64;j++){
-  const px=Math.min(product.width-1,Math.floor((j+.5)*product.width/64));
-  let py=product.height-1;while(py>0&&profile[(py*product.width+px)*4+3]<200)py--;
-  if(!overhead&&py>product.height*.58){ellipse(x+px*k,y+py*k+ih*.014,Math.max(8,iw*.055),Math.max(6,ih*.045),strength*.28);ellipse(x+px*k,y+py*k+ih*.004,Math.max(5,iw*.027),Math.max(3,ih*.015),strength*.55);}
+ // Draw a silhouette shadow using native canvas shadows (Safari compatible).
+ function cast(dx,dy,blur,opacity){
+  ctx.save();ctx.shadowColor=`rgba(0,0,0,${opacity})`;ctx.shadowBlur=blur;
+  ctx.shadowOffsetX=w*3+dx;ctx.shadowOffsetY=dy;
+  ctx.drawImage(product,x-w*3,y,iw,ih);ctx.restore();
  }
- if(overhead){ctx.save();ctx.shadowColor=`rgba(0,0,0,${strength*.65})`;ctx.shadowBlur=18;ctx.shadowOffsetY=5;ctx.drawImage(product,x,y,iw,ih);ctx.restore();}
+ if(strength>0){
+  if(overhead){cast(0,ih*.008+offset,Math.max(3,iw*.012),strength*.85);cast(iw*.008,ih*.014+offset,Math.max(8,iw*(.018+softness*.035)),strength*.65);}
+  else {
+   const mask=document.createElement('canvas');mask.width=w;mask.height=h;const m=mask.getContext('2d');
+   const step=Math.max(1,Math.floor(product.width/500));
+   for(let px=0;px<product.width;px+=step){
+    let py=product.height-1;while(py>0&&profile[(py*product.width+px)*4+3]<180)py--;
+    if(py<product.height*.48)continue;
+    const xx=x+px*k,yy=y+py*k+offset;
+    m.fillStyle='#000';m.fillRect(xx,yy-ih*.012,step*k+1,Math.max(3,ih*.035));
+   }
+   function layer(blur,dy,opacity){ctx.save();ctx.globalAlpha=opacity;ctx.shadowColor='#000';ctx.shadowBlur=blur;ctx.shadowOffsetX=w*3;ctx.shadowOffsetY=dy;ctx.drawImage(mask,-w*3,0);ctx.restore();}
+   layer(Math.max(12,iw*(.025+softness*.045)),ih*.025,strength*.8);
+   layer(Math.max(4,iw*.012),ih*.008,strength*.9);
+   layer(Math.max(1,iw*.003),0,strength*.9);
+  }
+ }
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.drawImage(colorLayer(autoMode&&enhanced?enhanced:product),x,y,iw,ih);
 }
@@ -128,7 +142,7 @@ $('photo').onchange=async e=>{
  if(busy)return;
  source=e.target.files[0];
  if(!source)return;
- product=null;preview=null;enhanced=null;autoMode=false;$('auto').disabled=true;
+ product=null;profile=null;preview=null;enhanced=null;autoMode=false;$('auto').disabled=true;
  $('save').disabled=true;
  $('process').disabled=true;
  try{
@@ -244,7 +258,7 @@ $('auto').onclick=()=>{
 };
 
 $('format').onchange=()=>{const [w,h]=$('format').value.split(',').map(Number);canvas.width=w;canvas.height=h;render();};
-['brightness','contrast','saturation','scale','shadow','position'].forEach(id=>{
+['brightness','contrast','saturation','scale','shadow','position','angle','softness','shadowOffset'].forEach(id=>{
  $(id).oninput=()=>{if(product)render()};
 });
 
