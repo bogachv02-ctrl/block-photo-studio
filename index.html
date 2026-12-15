@@ -24,7 +24,7 @@ label{display:block;margin-top:16px}
 <body>
 <main>
 <h1>BLOCK</h1>
-<div class="sub">PHOTO STUDIO 5.0 PRO</div>
+<div class="sub">PHOTO STUDIO 5.1 PRO</div>
 <div class="panel">
 <label class="upload" for="photo">+ &#1047;&#1072;&#1075;&#1088;&#1091;&#1079;&#1080;&#1090;&#1100; &#1092;&#1086;&#1090;&#1086;</label>
 <input id="photo" type="file" accept="image/*">
@@ -72,11 +72,32 @@ function colorLayer(src){const key=['brightness','contrast','saturation'].map(id
  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const q=c.getContext('2d');q.drawImage(src,0,0);const im=q.getImageData(0,0,c.width,c.height),d=im.data;const [b,k,s]=key.split(',').map(v=>Number(v)/100);
  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];for(let j=0;j<3;j++)d[i+j]=((l+(d[i+j]-l)*s)*b-128)*k+128;}
  q.putImageData(im,0,0);colorSource=src;colorKey=key;colorCache=c;return c;}
+let graphiteCache=null;
+function graphiteBackground(w,h){
+ if(graphiteCache&&graphiteCache.width===w&&graphiteCache.height===h)return graphiteCache;
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const q=c.getContext('2d'),im=q.createImageData(w,h),d=im.data;
+ let seed=213;
+ function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296-.5;}
+ for(let y=0;y<h;y++){
+  const v=y/Math.max(1,h-1);
+  for(let x=0;x<w;x++){
+   const u=x/Math.max(1,w-1)-.5;
+   const wall=24+16*Math.sin(Math.PI*v);
+   const floor=17*Math.exp(-Math.pow((v-.78)/.19,2))*Math.exp(-Math.pow(u/.64,2));
+   const edge=9*Math.pow(Math.abs(u)*2,2);
+   const texture=1.5*noise()+.55*Math.sin(x*.071+y*.033)*Math.sin(y*.049-x*.018);
+   const a=wall+floor-edge+texture,i=(y*w+x)*4;
+   d[i]=a;d[i+1]=a;d[i+2]=a+.7;d[i+3]=255;
+  }
+ }
+ q.putImageData(im,0,0);graphiteCache=c;return c;
+}
 function render(){
  const w=canvas.width,h=canvas.height;
  ctx.clearRect(0,0,w,h);
  if(bg){const k=Math.max(w/bg.width,h/bg.height);ctx.drawImage(bg,(w-bg.width*k)/2,(h-bg.height*k)/2,bg.width*k,bg.height*k);}
- else {const g=ctx.createRadialGradient(w*.49,h*.57,0,w*.49,h*.57,Math.max(w,h)*.75);g.addColorStop(0,'#444446');g.addColorStop(.55,'#303032');g.addColorStop(1,'#141416');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}
+ else {ctx.drawImage(graphiteBackground(w,h),0,0,w,h);}
  if(!product){if(preview){const k=Math.min(w/preview.width,h/preview.height);ctx.drawImage(preview,(w-preview.width*k)/2,(h-preview.height*k)/2,preview.width*k,preview.height*k);}return;}
  const s=Number($('scale').value)/100;
  const k=Math.min(w*s/product.width,h*s/product.height);
